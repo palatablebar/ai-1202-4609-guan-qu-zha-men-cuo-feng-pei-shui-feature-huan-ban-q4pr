@@ -105,7 +105,8 @@ def _build_hyd_schema_statements() -> Tuple[str, ...]:
             hyd_editions_json TEXT NOT NULL,
             hyd_edition_digest TEXT NOT NULL,
             hyd_result_ids_json TEXT NOT NULL,
-            hyd_feedback_cnt INTEGER NOT NULL DEFAULT 0
+            hyd_feedback_cnt INTEGER NOT NULL DEFAULT 0,
+            hyd_feature_locks_json TEXT NOT NULL DEFAULT '[]'
         )
         """,
         """
@@ -145,11 +146,20 @@ class IrrigationLedger:
         with self._hyd_conn:
             for ddl_sql in _build_hyd_schema_statements():
                 self._hyd_conn.execute(ddl_sql)
+            self._hyd_migrate_hyd_feature_locks()
             for slot_name in HYD_EDITION_SLOTS:
                 self._hyd_conn.execute(
                     "INSERT OR IGNORE INTO hyd_edition_ledger (hyd_domain_slot, hyd_generation, hyd_updated_at) VALUES (?, ?, ?)",
                     (slot_name, 1, init_at),
                 )
+
+    def _hyd_migrate_hyd_feature_locks(self) -> None:
+        """对旧库幂等补列：细粒度标称流量特征锁（换版后仅令依赖旧值的凭据失效）。"""
+        hyd_cols = {row[1] for row in self._hyd_conn.execute("PRAGMA table_info(hyd_issued_receipts)").fetchall()}
+        if "hyd_feature_locks_json" not in hyd_cols:
+            self._hyd_conn.execute(
+                "ALTER TABLE hyd_issued_receipts ADD COLUMN hyd_feature_locks_json TEXT NOT NULL DEFAULT '[]'"
+            )
 
     def fetch_hyd_counts(self) -> Dict[str, int]:
         """返回关键表当前记录数，用于健康检查与运维巡检。"""

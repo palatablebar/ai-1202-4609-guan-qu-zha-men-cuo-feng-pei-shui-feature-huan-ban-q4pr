@@ -97,6 +97,8 @@ class SluicePlanPipeline:
                 bundle.hyd_tel_gen,
                 at,
                 export_receipt_path,
+                hyd_catalog=items,
+                hyd_signals=bundle.hyd_signals,
             )
             plan_data = plan.serialize_hyd_plan()
             return {

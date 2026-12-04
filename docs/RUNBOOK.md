@@ -30,5 +30,5 @@ docker compose down -v --remove-orphans
 ## 4. 常见问题排查
 
 - **409 冲突（目录发布或回滚失败）**：先请求 `GET /api/v1/editions` 获取最新 `catalog` 世代号，再填入 `expected_generation`。
-- **409 陈旧回执（反馈被拒）**：词典、目录、禁售约束或遥测读数之一发生过更新，需重新调用 `/api/v1/sluices` 获取新回执。
+- **409 陈旧回执（反馈被拒）**：词典、禁售约束或遥测读数发生更新会按世代判陈旧；目录发布则按入选闸的标称流量特征锁（`feature_locks`）细粒度核验——只有回执打分时走了标称兜底且该闸标称值已变（`HYD_FEATURE_LOCK_DRIFT`，见 `feature_drift_ids`）或入选闸被删除才失效，实测入选或仅改未召回闸标称值的回执照常通过。失效后重新调用 `/api/v1/sluices` 获取新回执即可。
 - **SQLite 路径覆盖**：通过环境变量 `HYDROGATE_DB_PATH` 或命令行 `--db` 指定独立数据文件路径。
